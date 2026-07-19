@@ -1,0 +1,72 @@
+[
+    {
+      "id": 1,
+      "name": "Chocolate Chip",
+      "description": "Classic NYC-style cookie with gooey chocolate chunks.",
+      "price": 380,
+      "stock": 120,
+      "sold": 3240,
+      "category": "Classic",
+      "image": "/classic.png"
+    },
+    {
+      "id": 2,
+      "name": "Double Chocolate",
+      "description": "Rich cocoa cookie loaded with dark chocolate chips.",
+      "price": 400,
+      "stock": 90,
+      "sold": 2410,
+      "category": "Chocolate",
+      "image": "/double-choc.png"
+    },
+    {
+      "id": 3,
+      "name": "Red Velvet",
+      "description": "Soft red velvet cookie with creamy white chocolate.",
+      "price": 420,
+      "stock": 70,
+      "sold": 1875,
+      "category": "Special",
+      "image": "/red-velvet.png"
+    },
+    {
+      "id": 4,
+      "name": "Biscoff",
+      "description": "Stuffed cookie with caramelised Biscoff spread.",
+      "price": 480,
+      "stock": 65,
+      "sold": 1640,
+      "category": "Stuffed",
+      "image": "/lotus.png"
+    },
+    {
+      "id": 5,
+      "name": "Oreo Crunch",
+      "description": "Cookies & cream flavour packed with Oreo chunks.",
+      "price": 320,
+      "stock": 80,
+      "sold": 1420,
+      "category": "Classic",
+      "image": "/classic.png"
+    },
+    {
+      "id": 6,
+      "name": "Nutella Filled",
+      "description": "Warm cookie with melted Nutella center.",
+      "price": 450,
+      "stock": 50,
+      "sold": 1190,
+      "category": "Stuffed",
+      "image": "/choc-hazelnut.jpg"
+    },
+    {
+      "id": 7,
+      "name": "Matcha White Chocolate",
+      "description": "Earthy matcha cookie balanced with white chocolate.",
+      "price": 350,
+      "stock": 40,
+      "sold": 680,
+      "category": "Premium",
+      "image": "/classic.png"
+    }
+  ]

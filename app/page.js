@@ -1,65 +1,310 @@
+"use client";
+import { useState, useEffect } from "react";
 import Image from "next/image";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import {
+  Search,
+  Trash2,
+  Minus,
+  PackageOpen,
+  Plus,
+  CircleX,
+  ArrowRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import menu from "@/data/menu.json";
 
 export default function Home() {
+  const [search, setSearch] = useState("");
+  const [selectedCookies, setSelectedCookies] = useState([]);
+
+  useEffect(() => {
+    console.log("Selected Cookies:", selectedCookies);
+  }, [selectedCookies]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="container mx-auto my-8 px-4 sm:px-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8">
+          <InputGroup className="flex-1">
+            <InputGroupInput
+              placeholder="Search..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+
+            <InputGroupAddon align="inline-end">
+              {search && (
+                <>
+                  {
+                    menu.filter((cookie) =>
+                      cookie.name.toLowerCase().includes(search.toLowerCase()),
+                    ).length
+                  }{" "}
+                  results
+                </>
+              )}
+            </InputGroupAddon>
+          </InputGroup>
+          <div>
+            <div className="grid grid-cols-2 gap-4 py-1 mt-4 sm:grid-cols-3 lg:grid-cols-4">
+              {menu
+                .filter((cookie) =>
+                  cookie.name.toLowerCase().includes(search.toLowerCase()),
+                )
+                .map((cookie) => (
+                  <Card
+                    className="cursor-pointer overflow-hidden py-0"
+                    key={cookie.id}
+                    title={`${cookie.name}, Rs. ${cookie.price}`}
+                    onClick={() =>
+                      setSelectedCookies((prev) => {
+                        const existing = prev.find(
+                          (item) => item.id === cookie.id,
+                        );
+
+                        if (existing) {
+                          return prev.map((item) =>
+                            item.id === cookie.id
+                              ? { ...item, qty: (item.qty || 1) + 1 }
+                              : item,
+                          );
+                        }
+
+                        return [...prev, { ...cookie, qty: 1 }];
+                      })
+                    }
+                  >
+                    <div className="aspect-square max-h-15 w-full sm:max-h-none">
+                      <img
+                        src={cookie.image}
+                        alt={cookie.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+
+                    <CardHeader className="flex min-w-0 flex-col gap-1">
+                      <CardTitle
+                        className="w-full min-w-0 truncate"
+                        title={cookie.name}
+                      >
+                        {cookie.name}
+                      </CardTitle>
+                      <div className="mb-2 flex w-full items-center justify-between">
+                        <CardDescription>Rs. {cookie.price}</CardDescription>
+                        <CardAction className="">
+                          <Button variant="outline" size="icon">
+                            +
+                          </Button>
+                        </CardAction>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                ))}
+            </div>
+          </div>
         </div>
-      </main>
+        <div className="lg:col-span-4 h-[calc(100vh-4rem)]">
+          <Card className="h-full flex-col bg-secondary">
+            <CardHeader className="flex items-center justify-between">
+              <CardTitle className="leading-7">Current Order</CardTitle>
+              <CardAction className="flex items-center gap-x-1.5">
+                {selectedCookies.length > 0 && (
+                  <Badge variant="outline" className="bg-card">
+                    {selectedCookies.reduce((sum, item) => sum + item.qty, 0)}{" "}
+                    Items
+                  </Badge>
+                )}
+                {selectedCookies.length > 0 && (
+                  <Button
+                    variant="destructive"
+                    size="icon-sm"
+                    onClick={() => setSelectedCookies([])}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
+              </CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-1 flex-col overflow-hidden">
+              <Separator className="mb-1.5" />
+              <div className="mb-2.5 min-h-0 flex-1 ">
+                <div className="flex flex-col gap-y-3">
+                  {selectedCookies.length === 0 ? (
+                    <div className="mt-4 flex flex-col items-center gap-y-3.5 rounded-lg border border-dashed bg-card p-5 dark:bg-accent">
+                      <div className="rounded-full bg-primary p-4">
+                        <PackageOpen className="size-8 text-primary-foreground" />
+                      </div>
+                      <div className="text-center text-sm text-muted-foreground">
+                        Click on the products to add.
+                      </div>
+                    </div>
+                  ) : (
+                    selectedCookies.map((cookie, index) => (
+                      <Card
+                        className="rounded-none! bg-transparent p-0 ring-0"
+                        key={index}
+                      >
+                        <CardContent className="flex justify-between p-0">
+                          <div className="flex basis-[40%]">
+                            {/* <img
+                            src="/classic.png"
+                            className="h-[66px] w-[67px] rounded-lg"
+                          /> */}
+                            <div className="flex h-full flex-col justify-evenly gap-y-1.5">
+                              <div className="text-sm font-semibold">
+                                {cookie.name}
+                              </div>
+                              <small className="text-sm leading-none font-medium text-muted-foreground">
+                                Rs. {cookie.price}
+                              </small>
+                            </div>
+                          </div>
+                          <div className="flex basis-[30%] items-center justify-between">
+                            <Button
+                              variant="outline"
+                              size="icon-xs"
+                              onClick={() =>
+                                setSelectedCookies((prev) =>
+                                  prev.map((item) =>
+                                    item.id === cookie.id
+                                      ? {
+                                          ...item,
+                                          qty: Math.max(
+                                            1,
+                                            Number(item.qty) - 1,
+                                          ),
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                            >
+                              <Minus />
+                            </Button>
+                            <span>{cookie.qty}</span>
+                            <Button
+                              variant="outline"
+                              size="icon-xs"
+                              onClick={() =>
+                                setSelectedCookies((prev) =>
+                                  prev.map((item) =>
+                                    item.id === cookie.id
+                                      ? { ...item, qty: (item.qty || 1) + 1 }
+                                      : item,
+                                  ),
+                                )
+                              }
+                            >
+                              <Plus />
+                            </Button>
+                          </div>
+                          <div className="flex basis-[25%] items-center gap-x-1">
+                            <div className="text-sm font-semibold">
+                              Rs. {(cookie.qty * cookie.price).toLocaleString()}
+                            </div>
+
+                            <Button
+                              size="icon-xs"
+                              variant="outline"
+                              className="border-0 !bg-transparent text-destructive"
+                              onClick={() =>
+                                setSelectedCookies((prev) =>
+                                  prev.filter((item) => item.id !== cookie.id),
+                                )
+                              }
+                            >
+                              <CircleX />
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col gap-3.5">
+                <Card>
+                  <CardContent className="flex flex-col gap-2">
+                    <div className="flex justify-between">
+                      <small className="text-xs leading-none font-semibold text-muted-foreground">
+                        Subtotal
+                      </small>
+                      <small className="text-xs leading-none font-medium">
+                        Rs.{" "}
+                        {selectedCookies
+                          .reduce((t, item) => t + item.price * item.qty, 0)
+                          .toLocaleString()}
+                      </small>
+                    </div>
+                    {/* <div className="flex justify-between">
+                      <small className="text-xs leading-none font-semibold text-muted-foreground">
+                        Discount
+                      </small>
+                      <small className="text-xs leading-none font-medium">
+                        Rs. 0
+                      </small>
+                    </div> */}
+                    <div className="flex justify-between">
+                      <small className="text-xs leading-none font-semibold text-muted-foreground">
+                        Tax
+                      </small>
+                      <small className="text-xs leading-none font-medium">
+                        Rs. 0
+                      </small>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between">
+                      {/* for now */}
+                      <h4 className="scroll-m-20 text-base font-bold tracking-tight">
+                        Total
+                      </h4>
+                      <h4 className="scroll-m-20 text-base font-bold tracking-tight">
+                        Rs.{" "}
+                        {selectedCookies
+                          .reduce((t, item) => t + item.price * item.qty, 0)
+                          .toLocaleString()}
+                      </h4>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Button className="flex w-full flex-row justify-between px-3 py-7">
+                  <div className="text-lg font-semibold">Checkout</div>
+                  <div className="flex items-center gap-1.5">
+                    Rs.{" "}
+                    {selectedCookies
+                      .reduce((t, item) => t + item.price * item.qty, 0)
+                      .toLocaleString()}
+                    <ArrowRight strokeWidth={3} />
+                  </div>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
