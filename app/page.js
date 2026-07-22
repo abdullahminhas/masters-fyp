@@ -37,6 +37,7 @@ import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import menu from "@/data/menu.json";
 import React from "react";
+import Link from "next/link";
 
 export default function Home() {
   const [search, setSearch] = useState("");
@@ -394,12 +395,13 @@ export default function Home() {
           </div>
         </div>
       </div>
-      <div
+      <Link
+        href="/orders"
         title="All Orders"
         className="absolute bg-[url('/liquid-bg.png')] size-12 flex justify-center items-center rounded-full bottom-8 right-10 cursor-pointer"
       >
         <Boxes className="text-primary-foreground" />
-      </div>
+      </Link>
     </React.Fragment>
   );
 }

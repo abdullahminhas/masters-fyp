@@ -21,6 +21,23 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { ArrowLeft, Search, CalendarIcon } from "lucide-react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { Calendar } from "@/components/ui/calendar";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { format, isSameDay, isToday } from "date-fns";
 
 export default function Home() {
   const CANCEL_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
@@ -29,6 +46,18 @@ export default function Home() {
   const [error, setError] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [canCancel, setCanCancel] = useState(false);
+  const [search, setSearch] = useState("");
+  const [date, setDate] = useState(() => {
+    const today = new Date();
+    return {
+      from: today,
+      to: today,
+    };
+  });
+
+  useEffect(() => {
+    setSelectedOrder(data[0] || null);
+  }, [data]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -87,12 +116,105 @@ export default function Home() {
     });
   }
 
+  function formatDateRangeLabel(DateRange) {
+    if (!date?.from) {
+      return <span>Pick a date</span>;
+    }
+
+    if (date.to && !isSameDay(date.from, date.to)) {
+      return (
+        <>
+          {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+        </>
+      );
+    }
+
+    if (isToday(date.from)) {
+      return <>Today ({format(date.from, "LLL dd, y")})</>;
+    }
+
+    return format(date.from, "LLL dd, y");
+  }
+
+  const filteredData = data.filter((order) => {
+    // Search filter
+    const matchesSearch =
+      `ORD-${order.orderNumber}`.toLowerCase().includes(search.toLowerCase()) ||
+      order.paymentType.toLowerCase().includes(search.toLowerCase());
+
+    // Date filter
+    let matchesDate = true;
+
+    if (date?.from) {
+      const orderDate = new Date(order.createdAt);
+
+      const from = new Date(date.from);
+      from.setHours(0, 0, 0, 0);
+
+      const to = date.to ? new Date(date.to) : new Date(date.from);
+      to.setHours(23, 59, 59, 999);
+
+      matchesDate = orderDate >= from && orderDate <= to;
+    }
+
+    return matchesSearch && matchesDate;
+  });
+
   if (loading) return <p>Loading...</p>;
   if (error) return <p>Error: {error}</p>;
 
   return (
     <React.Fragment>
       <div className="container mx-auto my-8 px-4 sm:px-0">
+        <div className="mb-6 flex items-center gap-6">
+          <Button
+            size="icon"
+            variant="secondary"
+            onClick={() => window.history.back()}
+          >
+            <ArrowLeft />
+          </Button>
+          <InputGroup className="flex-3">
+            <InputGroupInput
+              placeholder="Search..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+
+            <InputGroupAddon align="inline-end">
+              {search && <>{filteredData.length} results</>}
+            </InputGroupAddon>
+          </InputGroup>
+          <Field className="flex-1 min-w-60">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  id="date-picker-range"
+                  className="justify-start px-2.5 font-normal"
+                >
+                  <CalendarIcon />
+                  {formatDateRangeLabel(date)}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="range"
+                  defaultMonth={date?.from}
+                  selected={date}
+                  onSelect={setDate}
+                  numberOfMonths={2}
+                  disabled={{ after: new Date() }}
+                  endMonth={new Date()}
+                />
+              </PopoverContent>
+            </Popover>
+          </Field>
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8">
             <Card>
@@ -101,16 +223,25 @@ export default function Home() {
                   <TableCaption>A list of your recent invoices.</TableCaption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[100px]">Order ID</TableHead>
-                      <TableHead>Payment Type</TableHead>
-                      <TableHead>Items</TableHead>
-                      <TableHead>Date & Time</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="w-[100px] font-bold">
+                        Order ID
+                      </TableHead>
+                      <TableHead className="font-bold">Payment Type</TableHead>
+                      <TableHead className="font-bold">Items</TableHead>
+                      <TableHead className="font-bold">Date & Time</TableHead>
+                      <TableHead className="text-right font-bold">
+                        Amount
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {data.map((order) => (
+                    {filteredData.map((order) => (
                       <TableRow
+                        className={
+                          order.orderStatus === "cancelled"
+                            ? `text-destructive`
+                            : ``
+                        }
                         key={order._id}
                         onClick={() => setSelectedOrder(order)}
                       >
@@ -157,7 +288,13 @@ export default function Home() {
                 <CardHeader>
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <CardTitle className="text-xl">
+                      <CardTitle
+                        className={
+                          selectedOrder.orderStatus === "cancelled"
+                            ? ` text-xl text-destructive`
+                            : `text-xl`
+                        }
+                      >
                         ORD-{selectedOrder.orderNumber}
                       </CardTitle>
                       <CardDescription>
@@ -223,8 +360,48 @@ export default function Home() {
                   <Separator />
 
                   <section className="flex flex-col gap-4">
-                    {canCancel && (
-                      <Button variant="destructive">Cancel Order</Button>
+                    {canCancel && selectedOrder.orderStatus !== "cancelled" && (
+                      <Button
+                        variant="destructive"
+                        onClick={async () => {
+                          try {
+                            const response = await fetch(
+                              `http://localhost:3002/cancel/order/${selectedOrder.orderNumber}`,
+                              {
+                                method: "PUT",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                },
+                              },
+                            );
+
+                            const data = await response.json();
+
+                            if (data.success) {
+                              setSelectedOrder((prev) => ({
+                                ...prev,
+                                orderStatus: "cancelled",
+                              }));
+                              setData((prev) =>
+                                prev.map((order) =>
+                                  order.orderNumber ===
+                                  selectedOrder.orderNumber
+                                    ? { ...order, orderStatus: "cancelled" }
+                                    : order,
+                                ),
+                              );
+                              alert("Order cancelled successfully");
+                            } else {
+                              alert(data.message);
+                            }
+                          } catch (error) {
+                            console.error("Error cancelling order:", error);
+                            alert("Failed to cancel order");
+                          }
+                        }}
+                      >
+                        Cancel Order
+                      </Button>
                     )}
                     <Button onClick={() => setSelectedOrder(null)}>
                       Close
