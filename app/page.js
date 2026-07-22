@@ -343,6 +343,8 @@ export default function Home() {
                         toast.success("Order placed successfully!", {
                           position: "bottom-left",
                         });
+                        setSelectedCookies([]);
+                        setPaymentMethod("");
                       } catch (error) {
                         console.error("Order error:", error);
 
