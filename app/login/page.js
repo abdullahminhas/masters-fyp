@@ -41,8 +41,8 @@ export default function Login() {
                   const data = await response.json();
 
                   if (data.success) {
-                    document.cookie = `token=${data.token}; path=/;`;
                     router.push("/");
+                    document.cookie = `token=${data.token}; path=/;`;
                     toast.success("Login successful", {
                       position: "bottom-center",
                     });
