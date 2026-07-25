@@ -38,10 +38,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format, isSameDay, isToday } from "date-fns";
+import { toast } from "sonner";
+import CPagination from "@/components/pagination";
 
 export default function Home() {
   const CANCEL_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
   const [data, setData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -54,18 +57,51 @@ export default function Home() {
       to: today,
     };
   });
+  const [itemsToShow, setItemsToShow] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const onPageChange = (page) => {
+    setCurrentPage(page);
+  };
+  const ITEMS_PER_PAGE = 10;
+  const totalItems = filteredData.length; // Total number of items
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, totalItems);
 
   useEffect(() => {
-    setSelectedOrder(data[0] || null);
-  }, [data]);
+    setTotalPages(Math.ceil(totalItems / ITEMS_PER_PAGE));
+    setItemsToShow([...filteredData].slice(startIndex, endIndex));
+  }, [startIndex, endIndex, filteredData]);
+
+  useEffect(() => {
+    setSelectedOrder(itemsToShow[0] || null);
+  }, [itemsToShow]);
 
   useEffect(() => {
     const fetchData = async () => {
+      const cookies = document.cookie;
+      const token = cookies
+        .split("; ")
+        .find((row) => row.startsWith("token="))
+        ?.split("=")[1];
+      console.log("Token from cookies:", token);
       try {
-        const response = await fetch("http://localhost:3002/");
+        const response = await fetch("http://localhost:3002/", {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
 
         if (!response.ok) {
-          throw new Error("Failed to fetch data");
+          toast.error("Failed to fetch data", {
+            position: "bottom-center",
+          });
+          document.cookie = "token=; Max-Age=0; path=/";
+          // Redirect to login
+          window.location.href = "/login";
         }
 
         const result = await response.json();
@@ -79,6 +115,36 @@ export default function Home() {
 
     fetchData();
   }, []);
+
+  useEffect(() => {
+    const filtered = data.filter((order) => {
+      // Search filter
+      const matchesSearch =
+        `ORD-${order.orderNumber}`
+          .toLowerCase()
+          .includes(search.toLowerCase()) ||
+        order.paymentType.toLowerCase().includes(search.toLowerCase());
+
+      // Date filter
+      let matchesDate = true;
+
+      if (date?.from) {
+        const orderDate = new Date(order.createdAt);
+
+        const from = new Date(date.from);
+        from.setHours(0, 0, 0, 0);
+
+        const to = date.to ? new Date(date.to) : new Date(date.from);
+        to.setHours(23, 59, 59, 999);
+
+        matchesDate = orderDate >= from && orderDate <= to;
+      }
+
+      return matchesSearch && matchesDate;
+    });
+
+    setFilteredData(filtered);
+  }, [data, search, date]);
 
   useEffect(() => {
     if (!selectedOrder?.createdAt) {
@@ -135,30 +201,6 @@ export default function Home() {
 
     return format(date.from, "LLL dd, y");
   }
-
-  const filteredData = data.filter((order) => {
-    // Search filter
-    const matchesSearch =
-      `ORD-${order.orderNumber}`.toLowerCase().includes(search.toLowerCase()) ||
-      order.paymentType.toLowerCase().includes(search.toLowerCase());
-
-    // Date filter
-    let matchesDate = true;
-
-    if (date?.from) {
-      const orderDate = new Date(order.createdAt);
-
-      const from = new Date(date.from);
-      from.setHours(0, 0, 0, 0);
-
-      const to = date.to ? new Date(date.to) : new Date(date.from);
-      to.setHours(23, 59, 59, 999);
-
-      matchesDate = orderDate >= from && orderDate <= to;
-    }
-
-    return matchesSearch && matchesDate;
-  });
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>Error: {error}</p>;
@@ -217,10 +259,21 @@ export default function Home() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8">
-            <Card>
-              <CardContent>
+            <Card className="h-[calc(100vh-120px)]">
+              <CardContent className="flex h-full flex-col justify-between">
                 <Table>
-                  <TableCaption>A list of your recent invoices.</TableCaption>
+                  <TableCaption>
+                    {filteredData.length === 0 ? (
+                      date.from?.toDateString() ===
+                      new Date().toDateString() ? (
+                        <p>No orders today. Start by adding orders.</p>
+                      ) : (
+                        <p>No orders found.</p>
+                      )
+                    ) : (
+                      <p>A list of your recent invoices.</p>
+                    )}
+                  </TableCaption>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[100px] font-bold">
@@ -235,7 +288,7 @@ export default function Home() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredData.map((order) => (
+                    {itemsToShow.map((order) => (
                       <TableRow
                         className={
                           order.orderStatus === "cancelled"
@@ -279,10 +332,17 @@ export default function Home() {
                     ))}
                   </TableBody>
                 </Table>
+                {!!itemsToShow.length && (
+                  <CPagination
+                    totalPages={totalPages}
+                    currentPage={currentPage}
+                    onPageChange={onPageChange}
+                  />
+                )}
               </CardContent>
             </Card>
           </div>
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 self-start">
             {selectedOrder && (
               <Card className="h-full">
                 <CardHeader>
@@ -365,12 +425,19 @@ export default function Home() {
                         variant="destructive"
                         onClick={async () => {
                           try {
+                            const cookies = document.cookie;
+                            const token = cookies
+                              .split("; ")
+                              .find((row) => row.startsWith("token="))
+                              ?.split("=")[1];
                             const response = await fetch(
                               `http://localhost:3002/cancel/order/${selectedOrder.orderNumber}`,
                               {
                                 method: "PUT",
+                                credentials: "include",
                                 headers: {
                                   "Content-Type": "application/json",
+                                  Authorization: `Bearer ${token}`,
                                 },
                               },
                             );
@@ -390,13 +457,22 @@ export default function Home() {
                                     : order,
                                 ),
                               );
-                              alert("Order cancelled successfully");
+                              toast.success("Order cancelled", {
+                                position: "bottom-center",
+                              });
                             } else {
-                              alert(data.message);
+                              toast.error(data.message, {
+                                position: "bottom-center",
+                              });
                             }
                           } catch (error) {
                             console.error("Error cancelling order:", error);
-                            alert("Failed to cancel order");
+                            toast.error("Failed to cancel order", {
+                              position: "bottom-center",
+                            });
+                            document.cookie = "token=; Max-Age=0; path=/";
+                            // Redirect to login
+                            window.location.href = "/login";
                           }
                         }}
                       >
@@ -411,8 +487,8 @@ export default function Home() {
               </Card>
             )}
             {!selectedOrder && (
-              <Card className="h-full">
-                <CardContent className="flex h-full min-h-64 items-center justify-center py-12">
+              <Card className="h-fit">
+                <CardContent className="flex h-fit min-h-64 items-center justify-center py-12">
                   <p className="text-sm text-muted-foreground text-balance text-center">
                     Select an order from the table to view its details.
                   </p>

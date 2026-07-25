@@ -20,6 +20,8 @@ import {
   CreditCard,
   Banknote,
   Boxes,
+  DivideIcon,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -38,8 +40,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import menu from "@/data/menu.json";
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [selectedCookies, setSelectedCookies] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -311,7 +315,7 @@ export default function Home() {
                       if (!paymentMethod) {
                         toast.warning(
                           "Please select a payment method before proceeding to checkout.",
-                          { position: "bottom-left" },
+                          { position: "bottom-center" },
                         );
                         return;
                       }
@@ -322,19 +326,31 @@ export default function Home() {
                       };
 
                       try {
+                        const cookies = document.cookie;
+                        const token = cookies
+                          .split("; ")
+                          .find((row) => row.startsWith("token="))
+                          ?.split("=")[1];
                         const response = await fetch(
                           "http://localhost:3002/new/order",
                           {
                             method: "POST",
+                            credentials: "include",
                             headers: {
                               "Content-Type": "application/json",
+                              Authorization: `Bearer ${token}`,
                             },
                             body: JSON.stringify(updatedItems),
                           },
                         );
 
                         if (!response.ok) {
-                          throw new Error("Failed to create order");
+                          toast.error("Failed to create order", {
+                            position: "bottom-center",
+                          });
+                          document.cookie = "token=; Max-Age=0; path=/";
+                          // Redirect to login
+                          window.location.href = "/login";
                         }
 
                         const data = await response.json();
@@ -342,7 +358,7 @@ export default function Home() {
                         console.log("Order created:", data);
 
                         toast.success("Order placed successfully!", {
-                          position: "bottom-left",
+                          position: "bottom-center",
                         });
                         setSelectedCookies([]);
                         setPaymentMethod("");
@@ -350,7 +366,7 @@ export default function Home() {
                         console.error("Order error:", error);
 
                         toast.error("Failed to place order.", {
-                          position: "bottom-left",
+                          position: "bottom-center",
                         });
                       }
                     }}
@@ -394,6 +410,16 @@ export default function Home() {
             </Card>
           </div>
         </div>
+      </div>
+      <div
+        onClick={() => {
+          document.cookie = "token=; Max-Age=0; path=/";
+          router.push("/");
+        }}
+        title="Logout"
+        className="absolute bg-[url('/liquid-bg.png')] size-8 flex justify-center items-center rounded-full bottom-22 right-[3.35%] cursor-pointer"
+      >
+        <LogOut className="text-primary-foreground size-4" />
       </div>
       <Link
         href="/orders"
