@@ -41,11 +41,11 @@ export default function Login() {
                   const data = await response.json();
 
                   if (data.success) {
-                    router.push("/");
                     document.cookie = `token=${data.token}; path=/;`;
                     toast.success("Login successful", {
                       position: "bottom-center",
                     });
+                    window.location.href = "/";
                   } else {
                     toast.error("Invalid credentials", {
                       position: "bottom-center",
