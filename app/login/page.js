@@ -44,7 +44,8 @@ export default function Login() {
                     document.cookie = `token=${data.token}; path=/;`;
                     toast.success("Login successful", {
                       position: "bottom-center",
-                    });
+                    }); // Show success toast
+
                     window.location.href = "/";
                   } else {
                     toast.error("Invalid credentials", {
