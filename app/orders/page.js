@@ -40,6 +40,8 @@ import {
 import { format, isSameDay, isToday } from "date-fns";
 import { toast } from "sonner";
 import CPagination from "@/components/pagination";
+import { Spinner } from "@/components/ui/spinner";
+import Link from "next/link";
 
 export default function Home() {
   const CANCEL_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
@@ -106,6 +108,7 @@ export default function Home() {
 
         const result = await response.json();
         setData(result);
+        console.log("Fetched data:", result);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -117,31 +120,33 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const filtered = data.filter((order) => {
-      // Search filter
-      const matchesSearch =
-        `ORD-${order.orderNumber}`
-          .toLowerCase()
-          .includes(search.toLowerCase()) ||
-        order.paymentType.toLowerCase().includes(search.toLowerCase());
+    const filtered = Array.isArray(data)
+      ? data.filter((order) => {
+          // Search filter
+          const matchesSearch =
+            `ORD-${order.orderNumber}`
+              .toLowerCase()
+              .includes(search.toLowerCase()) ||
+            order.paymentType.toLowerCase().includes(search.toLowerCase());
 
-      // Date filter
-      let matchesDate = true;
+          // Date filter
+          let matchesDate = true;
 
-      if (date?.from) {
-        const orderDate = new Date(order.createdAt);
+          if (date?.from) {
+            const orderDate = new Date(order.createdAt);
 
-        const from = new Date(date.from);
-        from.setHours(0, 0, 0, 0);
+            const from = new Date(date.from);
+            from.setHours(0, 0, 0, 0);
 
-        const to = date.to ? new Date(date.to) : new Date(date.from);
-        to.setHours(23, 59, 59, 999);
+            const to = date.to ? new Date(date.to) : new Date(date.from);
+            to.setHours(23, 59, 59, 999);
 
-        matchesDate = orderDate >= from && orderDate <= to;
-      }
+            matchesDate = orderDate >= from && orderDate <= to;
+          }
 
-      return matchesSearch && matchesDate;
-    });
+          return matchesSearch && matchesDate;
+        })
+      : [];
 
     setFilteredData(filtered);
   }, [data, search, date]);
@@ -202,8 +207,34 @@ export default function Home() {
     return format(date.from, "LLL dd, y");
   }
 
-  if (loading) return <p>Loading...</p>;
-  if (error) return <p>Error: {error}</p>;
+  if (loading)
+    return (
+      <div className="w-full h-screen flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  if (error)
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-md text-center">
+          <div className="mx-auto h-12 w-12 text-primary" />
+          <h1 className="mt-4 text-6xl font-bold tracking-tight text-foreground sm:text-7xl">
+            Something went wrong
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Oops, it looks like we're having trouble loading this page.
+          </p>
+          <div className="mt-6">
+            <Link
+              href="/"
+              className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            >
+              Go to Homepage
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
 
   return (
     <React.Fragment>
@@ -259,7 +290,43 @@ export default function Home() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8">
-            <Card className="h-[calc(100vh-120px)]">
+            <div className="flex w-full gap-6 mb-6">
+              <Card className="flex-1">
+                <CardContent className="flex items-center justify-between gap-2">
+                  <div className="text-md font-semibold">Total Orders</div>
+                  {filteredData.length}
+                </CardContent>
+              </Card>
+
+              <Card className="flex-1">
+                <CardContent className="flex items-center justify-between gap-2">
+                  <div className="text-md font-semibold">Total Revenue</div>Rs.
+                  {filteredData
+                    .reduce(
+                      (orderTotal, order) =>
+                        orderTotal +
+                        order.items.reduce(
+                          (itemTotal, item) =>
+                            itemTotal + item.qty * item.price,
+                          0,
+                        ),
+                      0,
+                    )
+                    .toLocaleString()}
+                </CardContent>
+              </Card>
+              <Card className="flex-1">
+                <CardContent className="flex items-center justify-between gap-2">
+                  <div className="text-md font-semibold">Cancelled Orders</div>
+                  {
+                    filteredData.filter(
+                      (order) => order.orderStatus === "cancelled",
+                    ).length
+                  }
+                </CardContent>
+              </Card>
+            </div>
+            <Card className="h-[calc(100vh-200px)]">
               <CardContent className="flex h-full flex-col justify-between">
                 <Table>
                   <TableCaption>
